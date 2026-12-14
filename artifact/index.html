@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSW AI 코딩 플러그인 안내서</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(white,#14171c);--ink:light-dark(#18202b,#edf1f7);--mute:light-dark(#535f70,#abb6c5);--line:light-dark(#dce1e8,#373f4b);--panel:light-dark(#f6f7fa,#1e232c);--gold:#eab308;--accent:light-dark(#895800,#ffda64);--blue:light-dark(#225db7,#91bcff);--green:light-dark(#007766,#69dcca);--purple:light-dark(#7645b9,#c8a4ff)}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:auto;max-width:1390px;padding:26px 4vw 48px;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em}h2{font-size:clamp(21px,2.4vw,28px);line-height:1.4;letter-spacing:-.04em}h3{font-size:18px}
+small,.muted,footer{color:var(--mute);font-size:14px}code,.tag,time{font: .9em/1.6 Consolas,monospace}a{color:var(--blue);text-underline-offset:4px}
+button,select,input{font:inherit;color:inherit;background:var(--bg);padding:7px 13px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+button:hover,select:hover,summary:hover{border-color:var(--gold);color:var(--accent)}:focus-visible{outline:3px solid var(--gold)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tag{color:var(--accent);font-weight:bold;letter-spacing:.05em}nav{margin:14px 0 25px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;padding:10px 17px;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:var(--gold);color:var(--ink);font-weight:bold}
+section{display:none}section.active{display:block}
+.board{background-color:var(--panel);background-image:radial-gradient(var(--line) .9px,transparent 1px);background-size:17px 17px;padding:clamp(15px,2.4vw,34px);border:1px solid var(--line);border-radius:15px;margin:20px 0}
+.flow{display:flex;align-items:stretch;gap:8px}.flow>*{flex:1}.flow>i{flex:0 0 auto;align-self:center;color:var(--mute);font:24px sans-serif}
+.box,article,details{border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:17px;text-align:left}
+.box{display:flex;flex-direction:column;gap:5px;border-top:4px solid var(--c,var(--blue));transition:.15s}
+.box:hover{transform:translateY(-2px);color:inherit}.box strong{font-size:18px}.box b{color:var(--c,var(--blue));font: bold 14px Consolas,monospace}
+.box[aria-pressed=true],.chosen{outline:2px solid var(--gold);outline-offset:2px}
+.note{background:color-mix(in srgb,var(--gold) 9%,var(--bg));border-left:4px solid var(--gold);padding:16px 20px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:16px 0}
+article p:last-child,.note p:last-child{margin:0}
+footer{border-top:1px solid var(--line);margin-top:30px;padding-top:18px}
+summary{cursor:pointer;font-weight:bold}details{margin:10px 0}details[open] summary{margin-bottom:10px}
+.track{display:flex;height:18px;border-radius:5px;overflow:hidden;margin:12px 0}
+.seq{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:10px 0;background:linear-gradient(90deg,transparent 16.5%,var(--line) 16.5% 16.7%,transparent 16.7% 49.9%,var(--line) 49.9% 50.1%,transparent 50.1% 83.2%,var(--line) 83.2% 83.4%,transparent 83.4%)}
+.seq>b{background:var(--bg);padding:10px;border:1px solid var(--line);border-radius:8px;margin:0 4px}
+.msg{grid-column:1/3;margin:0 25%;border-bottom:2px solid currentColor;position:relative;color:var(--blue);font-size:14px;background:var(--panel);padding:5px 0}.msg:after{content:'▶';position:absolute;right:-3px;bottom:-12px}.back{color:var(--purple)}.back:after{content:'◀';right:auto;left:-3px}.right{grid-column:2/4}
+.branch{text-align:center;max-width:800px;margin:auto}.branch article{width:fit-content;margin:auto;text-align:center;padding:9px 18px}.branch svg{display:block;width:100%;height:34px}.paths{display:grid;grid-template-columns:1fr 1fr;gap:12px}.paths article{width:100%;height:100%;border-top:4px solid var(--blue)}.paths article+article{border-color:var(--purple)}
+.commit{display:grid;grid-template-columns:72px 100px 1fr 125px;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.commit em{display:block;height:6px;border-radius:4px;background:var(--blue);margin-top:4px}
+@media(max-width:800px){.flow{flex-direction:column}.flow>i{transform:rotate(90deg);line-height:18px}.commit{grid-template-columns:68px 1fr}.commit span{grid-column:1/-1}.commit small{grid-column:1/-1}nav a{padding:8px;font-size:14px}.seq{font-size:13px}.msg{font-size:12px}.branch article{padding:9px;font-size:14px}.box{padding:12px}header{gap:2px}}
+@media print{section{display:block!important;break-before:page}section:first-child{break-before:auto}nav,button:not(.box),select,input,footer{display:none}article,.board,.commit{break-inside:avoid}body{padding:0;font-size:13px}*{print-color-adjust:exact}}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);padding:14px;border-radius:8px;font-size:14px}li{margin-bottom:12px}
+</style>
+<header><div><div class="tag">MSW / REPOSITORY GUIDE　·　c3a3bd9</div><h1>메이플스토리 월드 AI 코딩 플러그인</h1></div>
+<select aria-label="화면 테마" onchange="document.documentElement.dataset.mode=this.value"><option value="">시스템 테마</option><option value="light">밝게</option><option value="dark">어둡게</option></select></header>
+<p class="muted">작업본 2026.07.30　·　플러그인 2개　·　스킬 13개　·　커밋 22개　｜　공식판 비교 2026.12.14</p>
+<nav aria-label="안내서 목차"><a href="#overview">전체 구조</a><a href="#mcp">MCP 복습</a><a href="#compare">공식판 비교</a><a href="#setup">설치와 연결</a><a href="#walk">작업 따라가기</a><a href="#hooks">자동 실행 훅</a><a href="#map">코드 지도</a><a href="#history">커밋 이야기</a></nav>
+<main>
+<section id="overview">
+<p class="muted">처음 사용한다면　<a href="#compare">공식판과의 차이</a>　·　<a href="#setup">Windows 설치 순서</a></p>
+<h2>“화면에 점수를 띄워 줘”라고 하면 누가 무엇을 할까?</h2>
+<p>이 저장소는 AI가 메이플스토리 월드(MSW) 제작법을 찾아 읽고, 정해진 도구로 월드 파일을 고치도록 돕는 플러그인 모음입니다. 실제 점수판은 사용자의 월드 프로젝트에 만들어집니다.</p>
+<div class="board"><div class="row"><h3>요청에서 플레이 확인까지</h3><small>상자를 누르면 담당 파일과 역할이 보입니다.</small></div>
+<div class="flow" id="overviewFlow"></div>
+<div id="explain" aria-live="polite" class="note"></div>
+<small>① 코딩 앱　·　②③ 이 저장소의 지침과 도구　·　④ 외부 연결과 메이커</small></div>
+<div class="grid">
+<article><div class="tag">BASE / 12</div><h3>기본 플러그인</h3><p>월드 구조, UI, 스크립트 작성법과 자동 검사를 제공합니다. 점수판 예제에서는 여기 있는 UI 빌더를 씁니다.</p><code>msw-maker-base-skill</code></article>
+<article><div class="tag">CONTENT / 1</div><h3>선택 플러그인</h3><p>플레이어 공격 스킬을 재사용할 수 있게 구성하는 예시와 검증 자료를 제공합니다. 점수판만 만들 때는 생략해도 됩니다.</p><code>msw-maker-content-skill</code></article>
+</div>
+<p>두 플러그인의 위치는 <a href="../.claude-plugin/marketplace.json">마켓플레이스 목록</a>에서 확인합니다. 여기서 ‘스킬’은 주로 AI가 읽는 작업 지침을 뜻합니다. 게임 캐릭터의 기술도 스킬이라고 하므로 문맥을 구분해 보세요.</p>
+</section>
+<section id="mcp">
+<h2>MCP를 떠올리는 열쇠는 ‘저장’과 ‘반영’입니다</h2>
+<p>파일을 디스크에 저장해도 열려 있는 메이커 화면은 이전 상태일 수 있습니다. 코딩 앱이 메이커 쪽에 “작업 공간을 다시 읽어 줘”라고 요청할 때 쓰는 공통 통신 규약이 <b>MCP(Model Context Protocol)</b>입니다.</p>
+<div class="grid"><article><h3>호스트와 클라이언트</h3>Claude Code 같은 앱이 호스트입니다. 앱 안에서 특정 서버와 메시지를 주고받는 통신 담당이 클라이언트입니다.</article><article><h3>서버와 도구</h3>서버는 사용할 수 있는 기능을 알려 줍니다. 그중 호출할 수 있는 함수 하나가 도구입니다. 서버가 같은 컴퓨터에서 실행될 수도 있습니다.</article></div>
+<div class="board"><h3>한 번의 새로고침을 따라가 보기</h3><p class="muted">위에서 아래로 읽으세요. 파랑은 요청, 보라는 응답입니다. 연결과 도구 조회는 매번 반복할 필요가 없습니다.</p>
+<div class="seq"><b>호스트 안의<br>MCP 클라이언트</b><b>서버<br><code>msw-maker-mcp</code></b><b>메이커<br>작업 공간</b>
+<div class="msg">① 도구 목록 요청 · tools/list</div><div class="msg back">② 사용 가능한 도구와 입력 형식</div>
+<div class="msg">③ tools/call<br><code>maker_refresh_workspace</code></div><div class="msg right">④ 작업 공간 갱신 요청</div><div class="msg right back">⑤ 처리 결과</div><div class="msg back">⑥ 결과 또는 오류 전달</div></div></div>
+<p>③은 <a href="../plugins/msw-maker-base-skill/hooks/hooks.json">hooks.json</a>의 <code>PostToolUse</code>에 등록된 호출입니다. ④~⑤는 역할을 설명한 개념도입니다. 이 저장소에는 해당 서버의 내부 구현이 들어 있지 않습니다.</p>
+<div class="note"><b>어디가 고장 났을까?</b> 파일이 바뀌었는데 화면이 그대로라면 먼저 플레이 모드를 종료하고, 서버가 연결됐는지, 도구가 보이는지, 호출 결과가 성공인지 순서대로 살펴보세요. 갱신에 성공해도 점수 계산은 직접 플레이해서 확인해야 합니다.</div>
+<details><summary>복습 문제　·　빌더, 훅, MCP 중 실행 시점을 정하는 것은?</summary>훅입니다. 빌더는 파일을 만들고, 훅은 특정 이벤트에 실행할 작업을 지정합니다. MCP는 앱이 서버의 도구를 호출할 때 쓰는 규약입니다. 이 저장소의 mLua 진단은 별도로 Node.js 스크립트가 언어 서버 도구를 실행합니다.</details>
+<a href="https://modelcontextprotocol.io/docs/learn/architecture">MCP 공식 아키텍처 설명 ↗</a>　·　<a href="../plugins/msw-maker-base-skill/skills/msw-general/references/workspace.md">작업 공간 반영 규칙</a>
+</section>
+<section id="compare">
+<h2>공식판과 이 작업본은 무엇이 다를까?</h2>
+<p>두 저장소 모두 AI에 월드 제작법과 자동 작업을 제공하는 <b>플러그인 모음</b>입니다. 메이커와 통신하는 MCP 서버는 따로 제공됩니다. 작업본에서 바꾼 부분은 Claude Code가 지침을 자동으로 불러오는 방식입니다.</p>
+<div class="board"><div class="branch">
+<article>공통 기준　2026.07.30 · <a href="https://github.com/MSW-Git/msw-ai-coding-plugins-official/commit/b5b3c6f">b5b3c6f</a><br>기본 v0.7.0 · 콘텐츠 v1.0.1</article>
+<svg viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M200 0V17H100V34" stroke="var(--blue)" fill="none" stroke-width="2"/><path d="M200 0V17H300V34" stroke="var(--purple)" fill="none" stroke-width="2"/></svg>
+<div class="paths"><article><b style="color:var(--blue)">현재 작업본</b><br>henac290 · c3a3bd9<br>자동 훅 2개 해제<br>13개 스킬</article><article><b style="color:var(--purple)">공식 main</b><br>MSW-Git · 4de4f11<br>기본 v0.9.0 · 콘텐츠 v1.1.0<br>14개 스킬</article></div></div></div>
+<h3>공통 기준에서 작업본이 바꾼 부분은 설정 파일 하나, 삭제된 10줄입니다</h3>
+<div class="grid"><article><h3>① 세션을 시작할 때</h3>공식판은 프로젝트에 AGENTS.md를 복사하고 CLAUDE.md에 참조를 추가하는 훅을 실행합니다. 작업본은 이 훅을 꺼서 팀이 관리하는 지침 파일에 플러그인이 개입할 일이 줄어듭니다. 이미 추가된 참조는 그대로 남습니다.</article>
+<article><h3>② 요청을 보낼 때</h3>공식판은 요청에 맞는 스킬을 다시 고르라는 짧은 안내를 매번 넣습니다. 작업본은 이 실행을 생략합니다. 반복 안내가 줄어드는 대신 UI 작업에서 스크립트 작업으로 넘어갈 때 필요한 지침을 AI가 놓칠 수 있습니다.</article></div>
+<p>두 판 모두 구조화 파일 보호, mLua 진단, 메이커 새로고침 등록을 유지합니다. 별도 CoreVersion 확인 훅은 작업본에 남아 있고 공식 v0.9.0의 요청 제출 목록에서는 빠졌습니다. <a href="../plugins/msw-maker-base-skill/hooks/hooks.json">작업본 설정</a> · <a href="https://github.com/MSW-Git/msw-ai-coding-plugins-official/blob/4de4f11/plugins/msw-maker-base-skill/hooks/hooks.json">공식 설정</a></p>
+<div class="note"><b>무엇이 개선됐나?</b>　작업본은 자동 파일 변경과 반복 안내를 줄였습니다. 속도, 토큰 비용, 제작 정확도에 대한 측정 결과는 없습니다. MCP 통신이나 제공 도구는 건드리지 않았습니다.</div>
+<h3>공식판에서 이후 추가한 기능</h3>
+<div class="grid"><article><a href="https://github.com/MSW-Git/msw-ai-coding-plugins-official/commit/f3bbe63">10.07 · 기본 v0.8.0</a><h3>UI 디자인 재사용</h3>msw-ui-kit에 7개 테마와 위젯 자료를 추가했습니다. 버튼, 슬롯, 게이지를 같은 테마에서 골라 쓸 수 있습니다.</article>
+<article><a href="https://github.com/MSW-Git/msw-ai-coding-plugins-official/commit/96133b2">10.07 · 콘텐츠 v1.1.0</a><h3>리소스 선택 검증</h3>효과와 아이콘 등의 식별자(RUID)를 저장하기 전에 후보를 확인하고, 확인하지 못한 항목을 보고하도록 선택 기준을 구체화했습니다.</article>
+<article><a href="https://github.com/MSW-Git/msw-ai-coding-plugins-official/commit/4de4f11">11.19 · 기본 v0.9.0</a><h3>저장 형식과 UI 동작</h3>메이커의 줄바꿈과 소수 표기를 따르는 JSON 저장 코드를 추가했습니다. 형식만 다른 변경을 줄이는 데 도움이 됩니다. 팝업 등장과 게이지 움직임을 만드는 가이드도 추가됐습니다.</article></div>
+<p><b>처음 연결한다면 공식판을 권합니다.</b> 기존 지침을 유지하고 자동 안내를 줄이는 게 우선이면 작업본을 선택하세요. 두 장점을 함께 쓰려면 공식 최신판에 훅 변경을 별도로 적용해야 합니다.</p>
+<small>2026.12.14 확인 · <a href="https://github.com/MSW-Git/msw-ai-coding-plugins-official">공식 저장소</a>와 <a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/c3a3bd9">작업본</a>의 전체 차이는 430개 파일입니다. 여기에는 공식판의 후속 릴리스도 포함됩니다. <a href="#history">커밋 이야기</a>와 코드 지도는 작업본 기준입니다.</small>
+</section>
+<section id="setup">
+<h2>Windows에서 연결하기</h2>
+<p><b>Docker는 필요 없습니다.</b> 메이커가 제공하는 로컬 프로그램과 넥슨이 운영하는 원격 서버에 AI 도구를 연결합니다. GitHub에서 받은 스킬은 AI가 이 도구들을 어떻게 쓸지 안내합니다.</p>
+<div class="board"><div class="flow">
+<div class="box"><b>LOCAL · stdio</b><strong>msw-maker-mcp</strong>내 PC의 메이커를 조작합니다. 작업 공간 새로고침에 사용합니다.<small>별도 API 키 없음</small></div>
+<i>↔</i><div class="box" style="--c:var(--purple)"><b>HOST</b><strong>Claude Code / Codex CLI</strong>월드 폴더에서 지침을 읽고 필요한 서버에 도구 호출을 요청합니다.<small>스킬과 훅 구성은 앱마다 다릅니다.</small></div>
+<i>↔</i><div class="box" style="--c:var(--green)"><b>REMOTE · HTTP</b><strong>msw-mcp</strong>넥슨 서버에서 API 설명이나 제작 가이드 등을 찾습니다.<small>MSW MCP API 키 필요</small></div>
+</div></div>
+<div class="note"><b>이 PC에서 먼저 확인할 것</b>　2026.12.14에 Node.js 24.15.0, npx 11.12.1, Claude와 Codex 실행 파일을 확인했습니다. 공식 기본 경로에는 Maker MCP 실행 파일이 없었습니다. 아래 1~3단계를 먼저 진행하세요. 로그인과 서버 연결은 테스트하지 않았습니다.</div>
+<h3>공식 AI ToolKit으로 연결하는 순서</h3>
+<ol>
+<li><b>월드를 엽니다.</b> 메이플스토리 월드 메이커에서 작업할 월드를 열고 AI Lab → AI ToolKit Settings로 이동합니다. 사용할 AI 도구에도 로그인합니다.</li>
+<li><b>월드 폴더를 정합니다.</b> 로컬 워크스페이스 사용을 켜고 저장할 폴더를 선택한 뒤 ExtendedScriptFormat을 활성화합니다. AI에서 열 폴더는 이 월드 폴더입니다.</li>
+<li><b>로컬 연결을 켭니다.</b> MCP 서버 탭에서 MSW Maker MCP 사용을 켜고 사용할 AI 도구의 연결 버튼을 누릅니다. 도구가 목록에 없으면 아래 수동 설정을 참고하세요.</li>
+<li><b>원격 서버 키를 발급합니다.</b> MSW WorldInsight → PERSONAL → Credentials → API KEY → +Generate → MCP → Generate 순서로 발급합니다. 원격 MSW MCP 연결에 사용하고 저장소나 채팅에 키를 붙여 넣지 마세요.</li>
+<li><b>스킬을 선택합니다.</b> 공식판은 AI 스킬 셋 탭에서 사용할 AI 도구를 연결하고 ‘연결 완료’를 확인합니다. Node.js가 필요합니다. 작업본을 직접 쓰려면 아래 Claude Code 방법을 참고하세요.</li>
+<li><b>연결을 확인합니다.</b> 월드 폴더에서 Claude Code 또는 Codex CLI를 다시 열고 <code>/mcp</code>를 실행합니다. 두 서버를 모두 설정했다면 각각 연결됐는지 확인합니다.</li>
+</ol>
+<details open><summary>연결 시험　·　파일을 바꾸지 않고 확인하기</summary>
+<p>AI에 “파일은 수정하지 말고 msw-maker-mcp에서 작업 공간 새로고침 도구를 사용할 수 있는지 확인해 줘. 이어서 msw-mcp로 SpriteRendererComponent 문서를 찾아 출처를 보여 줘.”라고 요청하세요.</p>
+<p>로컬 연결이 안 되면 PowerShell에서 아래 명령을 실행합니다. False이면 메이커 설치 및 업데이트 상태와 MCP 활성화를 점검하세요. True는 파일이 있다는 뜻입니다.</p>
+<pre>Test-Path "$env:LOCALAPPDATA\Nexon\MapleStory Worlds\MakerMCP\msw-maker-mcp.bat"</pre>
+원격 서버만 인증 오류가 난다면 API 키 종류와 환경 변수 설정을 확인한 후 AI 도구를 다시 시작하세요.</details>
+<details><summary>Codex CLI　·　자동 연결이 안 될 때 수동 등록</summary>
+<p>월드 폴더에서 <code>codex mcp list</code>로 먼저 확인하세요. 아래 명령은 사용자 설정에 등록되므로 누락된 서버만 추가합니다. 로컬은 위 실행 파일이 있어야 합니다. 원격은 키를 <code>MSW_MCP_API_KEY</code> 환경 변수에 설정한 터미널에서 실행합니다.</p>
+<pre>codex mcp add msw-maker-mcp -- cmd.exe /c call '%LOCALAPPDATA%\Nexon\MapleStory Worlds\MakerMCP\msw-maker-mcp.bat'
+
+codex mcp add msw-mcp --url https://msw-mcp.nexon.com/mcp --bearer-token-env-var MSW_MCP_API_KEY</pre>
+<p>이후 <code>codex</code>를 실행해 <code>/mcp</code>로 확인하세요. MCP를 연결해도 Claude Code용 hooks.json이 Codex에서 똑같이 실행되지는 않습니다.</p></details>
+<details><summary>Claude Code　·　이 작업본의 기본 플러그인을 직접 로드하기</summary>
+<p>공식판과 같은 플러그인을 중복으로 활성화하지 마세요. 월드 폴더에서 PowerShell을 열고 다음 명령으로 새 세션을 시작합니다. MCP 서버는 위 단계에서 별도로 연결하세요.</p>
+<pre>claude --plugin-dir "$HOME\msw-ai-coding-plugins-official\plugins\msw-maker-base-skill"</pre>
+<p>세션에서 <code>/plugin</code>으로 플러그인을, <code>/mcp</code>로 서버를 각각 확인합니다. 지침 자동 주입이 꺼져 있으므로 첫 요청에 “msw-general과 msw-ui-system을 먼저 참고해 줘”처럼 필요한 스킬을 알려 주면 됩니다.</p></details>
+<p>넥슨 공식 문서　<a href="https://maplestoryworlds-creators.nexon.com/ko/docs/?postId=1374">AI ToolKit</a> · <a href="https://maplestoryworlds-creators.nexon.com/ko/docs/?postId=1368">MCP 연결 및 키 발급</a> · <a href="https://maplestoryworlds-creators.nexon.com/ko/docs/?postId=1373">AI 스킬 셋 설치</a></p>
+</section>
+<section id="walk"><h2>점수판 하나를 만드는 과정</h2>
+<p>예제 요청　“첫 화면 오른쪽 위에 0점을 표시하고, 동전을 주우면 10점씩 올려 줘.”</p>
+<div class="board"><div class="flow"><div class="box"><b>01 / 조사</b><strong>현재 월드 읽기</strong>기존 HUD와 동전 획득 이벤트 확인</div><i>→</i><div class="box" style="--c:var(--purple)"><b>02 / 화면</b><strong>숫자를 놓을 자리</strong>UI 빌더로 .ui 구성</div><i>＋</i><div class="box" style="--c:var(--purple)"><b>03 / 동작</b><strong>숫자를 바꿀 규칙</strong>.mlua에서 점수 갱신</div><i>→</i><div class="box" style="--c:var(--green)"><b>04 / 검증</b><strong>메이커에서 확인</strong>새로고침 후 플레이<br>0 → 10 → 20</div></div></div>
+<h3>단계별로 파일을 열어 보기</h3>
+<details open><summary>① 월드 안에서 무엇을 찾아야 할까?</summary>HUD는 게임 중 계속 보이는 화면 정보입니다. <a href="../plugins/msw-maker-base-skill/skills/msw-general/SKILL.md">msw-general</a>에서 작업 공간 구조를 익히고 <a href="../plugins/msw-maker-base-skill/skills/msw-ui-system/SKILL.md">msw-ui-system</a>에서 기존 화면을 확인하는 절차를 찾습니다. 이미 점수 값이 있다면 그 값을 재사용합니다.</details>
+<details open><summary>② 왜 .ui를 직접 고치면 안 될까?</summary>화면 요소에는 위치 외에도 부모와 자식의 관계, 식별자가 들어갑니다. <a href="../plugins/msw-maker-base-skill/skills/msw-general/references/builder-protocol-ui.md">UI 작성 규약</a>에 따라 <a href="../plugins/msw-maker-base-skill/skills/msw-ui-system/scripts/msw_ui_builder.cjs">UI 빌더</a>로 요소를 추가합니다. 기본 보호 훅은 직접 읽기와 편집을 제한합니다.</details>
+<details open><summary>③ 숫자는 누가 바꿀까?</summary><a href="../plugins/msw-maker-base-skill/skills/msw-scripting/SKILL.md">스크립트 지침</a>을 참고해 획득 처리와 화면 갱신을 연결합니다. 예를 들어 서버에서 플레이어의 점수에 10을 더하고 해당 플레이어의 화면은 전달받은 값을 표시합니다. 이 예시는 작업 순서를 설명하기 위한 설계입니다.</details>
+<details open><summary>④ 저장 후 무엇을 검사할까?</summary>플레이를 멈춘 상태에서 작업 공간 갱신 결과를 확인한 뒤 플레이합니다. 글자가 안 보이면 위치와 표시 상태를, 0에서 멈추면 획득 이벤트와 값 전달을, 한 번에 20이 오르면 이벤트 중복 등록을 먼저 확인합니다.</details></section>
+<section id="hooks"><h2>자동 실행은 어디까지일까?</h2><p>훅은 특정 순간에 앱이 실행하도록 등록한 작업입니다. 아래 순서는 Claude Code에서 기본 플러그인의 <a href="../plugins/msw-maker-base-skill/hooks/hooks.json">hooks.json</a>이 적용된 경우를 보여 줍니다.</p>
+<div class="board"><div class="flow" id="hooksFlow"></div><div class="note" id="hookinfo" aria-live="polite"></div><small>단계를 눌러 실행 조건을 확인하세요. 도구 사용 전후 단계는 한 요청에서도 여러 번 반복될 수 있습니다.</small></div>
+<div class="grid"><article><h3>편집 도구로 .mlua 저장</h3><p><code>Edit / MultiEdit / Write</code>에 진단 스크립트와 MCP 갱신 호출이 각각 등록됩니다. 진단 스크립트는 경로가 <code>.mlua</code>로 끝날 때만 검사를 진행합니다.</p></article><article><h3>Bash로 빌더 실행</h3><p>Bash에는 위 편집 도구용 후속 처리가 적용되지 않습니다. 빌더로 파일을 바꿨다면 작업 공간 갱신 여부를 따로 확인하세요.</p></article><article><h3>실행 기록</h3><p>Read와 Skill 사용 시, 또는 지침이 로드될 때 스킬 로그를 남기는 훅이 있습니다. 별도로 모든 도구 사용 후 MCP 로그 스크립트도 비동기로 호출됩니다.</p></article></div>
+<div class="note"><b>설명과 실제 등록이 다른 곳</b>　설정 맨 위의 설명에는 매 요청마다 스킬을 안내한다고 적혀 있습니다. 현재 <code>UserPromptSubmit</code>에 남은 명령은 버전 확인뿐입니다. <a href="#history">왜 달라졌는지 커밋에서 보기 →</a></div></section>
+<section id="map"><h2>어떤 파일부터 읽을까?</h2><p><a href="../README.md">README</a> → <a href="../.claude-plugin/marketplace.json">플러그인 목록</a> → <a href="../plugins/msw-maker-base-skill/.claude-plugin/plugin.json">기본 플러그인 정보</a> → 관심 분야의 <code>skills/이름/SKILL.md</code> 순서로 따라가세요.</p>
+<div class="board"><h3>Git이 추적하는 파일 201개</h3><div class="track"><span style="flex:104;background:var(--blue)"></span><span style="flex:57;background:var(--purple)"></span><span style="flex:25;background:var(--green)"></span><span style="flex:15;background:var(--gold)"></span></div>
+<div class="row"><b style="color:var(--blue)">문서 .md 104</b><b style="color:var(--purple)">모델 34 · UI 20 · 맵 3</b><b style="color:var(--green)">Node.js .cjs 25</b><b style="color:var(--accent)">그 외 15</b></div></div>
+<p><code>references/</code>는 세부 규칙과 예제, 각 스킬의 <code>scripts/</code>는 실행 도구입니다. 플러그인 바로 아래의 <code>scripts/</code>에는 훅에서 호출하는 코드가 모여 있습니다. 예를 들어 <a href="../plugins/msw-maker-base-skill/skills/msw-general/scripts/model/msw_model_builder.cjs">모델 빌더</a>와 <a href="../plugins/msw-maker-base-skill/scripts/structured-file-guard/structured-file-guard.cjs">직접 편집을 막는 훅</a>은 서로 다른 위치에 있습니다.</p>
+<div class="row"><h3 id="count">스킬 13개</h3><input type="search" id="query" aria-label="스킬 검색" placeholder="이름 또는 설명 검색"></div><div class="grid" id="cards"><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-general/SKILL.md">msw-general</a></h3>월드 구조와 좌표, 모델·맵 작성 규칙을 먼저 확인합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-planning/SKILL.md">msw-planning</a></h3>막연한 아이디어를 질문으로 좁혀 제작 계획을 세웁니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-packages/SKILL.md">msw-packages</a></h3>이미 제공되는 공식 패키지로 해결할 수 있는지 찾습니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-ui-system/SKILL.md">msw-ui-system</a></h3>점수판, 메뉴, 팝업의 배치와 UI 빌더 사용법을 찾습니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-scripting/SKILL.md">msw-scripting</a></h3>mLua로 이벤트와 동작을 작성하고 실행 위치를 구분합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-search/SKILL.md">msw-search</a></h3>이름이나 조건으로 리소스를 검색합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-sprite-ruid/SKILL.md">msw-sprite-ruid</a></h3>그림이나 애니메이션 ID를 월드와 UI에 연결합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-painter/SKILL.md">msw-painter</a></h3>원하는 그림이 검색되지 않을 때 직접 픽셀 그림을 만듭니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-avatar/SKILL.md">msw-avatar</a></h3>아바타 의상과 애니메이션을 설정합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-defaultplayer/SKILL.md">msw-defaultplayer</a></h3>기본 플레이어 모델의 구성을 확인하거나 수정합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-behaviourtree/SKILL.md">msw-behaviourtree</a></h3>NPC의 행동 조건과 순서를 트리로 구성합니다.</article><article><small>기본</small><h3><a href="../plugins/msw-maker-base-skill/skills/msw-combat-system/SKILL.md">msw-combat-system</a></h3>공격과 피격 이벤트가 연결되는 흐름을 확인합니다.</article><article><small>선택</small><h3><a href="../plugins/msw-maker-content-skill/skills/maplestory-skill-maker/SKILL.md">maplestory-skill-maker</a></h3>플레이어의 공격 기술을 공통 등록부와 유형별로 구성합니다.</article></div></section>
+<section id="history"><h2>파일은 남았는데 왜 자동으로 실행되지 않을까?</h2>
+<p>6월 26일까지는 한 줄로 이어집니다. 이후 한쪽은 자동 실행을 줄이고, 다른 쪽은 기능을 늘렸습니다. 마지막 병합에 두 변화가 모두 들어왔습니다.</p>
+<div class="board"><div class="branch"><article>5월 13일 첫 공개 → 6월 26일 v0.5.3<br><code>2e3ab4b … 5b0c3cd</code> · 공통 16개</article>
+<svg viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M200 0V17H100V34" stroke="var(--blue)" fill="none" stroke-width="2"/><path d="M200 0V17H300V34" stroke="var(--purple)" fill="none" stroke-width="2"/></svg>
+<div class="paths"><article><b style="color:var(--blue)">A　훅 변경 · 1개</b><br>6월 27일　<code>410d524</code><br>AGENTS.md 자동 주입과<br>매 요청 스킬 안내 해제</article><article><b style="color:var(--purple)">B　기능 확장 · 4개</b><br>7월 7일 ~ 30일<br>기본 v0.6.0 → 선택 v1.0.0<br>기본 v0.7.0 → 선택 v1.0.1</article></div>
+<svg viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0V17H200V34" stroke="var(--blue)" fill="none" stroke-width="2"/><path d="M300 0V17H200V34" stroke="var(--purple)" fill="none" stroke-width="2"/></svg>
+<article class="chosen"><b>7월 30일 병합 · 1개</b>　<code>c3a3bd9</code><br>확장된 스킬 + 자동 훅 두 개 해제</article></div></div>
+<p><a href="../plugins/msw-maker-base-skill/scripts/inject-agent-md/AGENTS.md">주입용 지침</a>과 <a href="../plugins/msw-maker-base-skill/scripts/skill-router-reminder/skill-router-reminder.cjs">안내 스크립트</a>는 여전히 있습니다. B의 마지막 커밋과 병합 결과를 비교하면 <code>hooks.json</code>에서 등록 부분 10줄만 빠졌습니다.</p>
+<h3>전체 22개 커밋</h3><p class="muted">막대는 각 커밋이 변경한 파일 수입니다. 해시는 GitHub의 해당 커밋으로 연결됩니다. 병합은 별도로 표시했습니다.</p>
+<div class="commit"><time>05-13</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/2e3ab4b"><code>2e3ab4b</code></a><span><b></b> 첫 공개. 기본 플러그인과 훅, 모델·맵 자료 포함</span><small>115개 파일<em style="width:100%"></em></small></div><div class="commit"><time>05-15</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/9cb8d06"><code>9cb8d06</code></a><span><b>v0.1.0</b> UI 시스템과 빌더, 파일 보호 훅, painter 추가</span><small>97개 파일<em style="width:84.34782608695653%"></em></small></div><div class="commit"><time>05-19</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/dd46323"><code>dd46323</code></a><span><b>v0.1.1</b> 라우터와 맵 빌더 문서 수정</span><small>24개 파일<em style="width:20.869565217391305%"></em></small></div><div class="commit"><time>05-20</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/f752742"><code>f752742</code></a><span><b>v0.2.0</b> 행동 트리 제작 도구와 sprite-ruid 추가</span><small>12개 파일<em style="width:10.434782608695652%"></em></small></div><div class="commit"><time>05-20</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/7a25890"><code>7a25890</code></a><span><b>v0.2.1</b> 행동 트리 관련 파일 정리</span><small>6개 파일<em style="width:5.217391304347826%"></em></small></div><div class="commit"><time>05-20</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/6c801bc"><code>6c801bc</code></a><span><b>v0.2.2</b> 행동 트리 스킬의 설명 문구 수정</span><small>1개 파일<em style="width:0.8695652173913043%"></em></small></div><div class="commit"><time>05-20</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/48deb4d"><code>48deb4d</code></a><span><b>v0.2.3</b> 리소스 검색 스크립트와 참조 문서 수정</span><small>3개 파일<em style="width:2.608695652173913%"></em></small></div><div class="commit"><time>05-21</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/fa2f4cc"><code>fa2f4cc</code></a><span><b>v0.2.4</b> 언어 서버 실행 경로와 세션 시작 코드 수정</span><small>11개 파일<em style="width:9.565217391304348%"></em></small></div><div class="commit"><time>05-22</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/ded4af1"><code>ded4af1</code></a><span><b>v0.2.5</b> 구조화 파일 보호 코드와 지침 수정</span><small>37개 파일<em style="width:32.17391304347826%"></em></small></div><div class="commit"><time>05-26</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/737c91a"><code>737c91a</code></a><span><b>v0.3.0</b> 공통 빌더 사용 규약 문서 추가</span><small>27개 파일<em style="width:23.47826086956522%"></em></small></div><div class="commit"><time>05-26</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/ed2b6a3"><code>ed2b6a3</code></a><span><b>v0.4.0</b> 크기 가이드 및 보호 코드 수정</span><small>7개 파일<em style="width:6.086956521739131%"></em></small></div><div class="commit"><time>05-27</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/017fe43"><code>017fe43</code></a><span><b>v0.4.1</b> 세션 종료 훅 제한 시간 5초 → 20초</span><small>16개 파일<em style="width:13.91304347826087%"></em></small></div><div class="commit"><time>05-28</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/ce825b1"><code>ce825b1</code></a><span><b>v0.5.0</b> 행동 트리 참고 자료와 파일 보호 코드 수정</span><small>21개 파일<em style="width:18.26086956521739%"></em></small></div><div class="commit"><time>06-02</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/bea3341"><code>bea3341</code></a><span><b>v0.5.1</b> 로그 경로 및 기록 코드 수정</span><small>20개 파일<em style="width:17.391304347826086%"></em></small></div><div class="commit"><time>06-04</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/4f2186e"><code>4f2186e</code></a><span><b>v0.5.2</b> 엔티티와 빌더 사용 규약 갱신</span><small>22개 파일<em style="width:19.130434782608695%"></em></small></div><div class="commit"><time>06-26</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/5b0c3cd"><code>5b0c3cd</code></a><span><b>v0.5.3</b> 언어 서버 경로 해석과 UI 빌더 수정</span><small>3개 파일<em style="width:2.608695652173913%"></em></small></div><div class="commit"><time>06-27</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/410d524"><code>410d524</code></a><span><b></b> A · 지침 자동 주입과 매 요청 라우터 훅 해제</span><small>1개 파일<em style="width:0.8695652173913043%"></em></small></div><div class="commit"><time>07-07</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/c1990d8"><code>c1990d8</code></a><span><b>v0.6.0</b> B · 기획용 msw-planning 추가</span><small>26개 파일<em style="width:22.608695652173914%"></em></small></div><div class="commit"><time>07-28</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/a572865"><code>a572865</code></a><span><b>v1.0.0</b> B · 선택 플러그인을 마켓플레이스에 등록</span><small>17개 파일<em style="width:14.782608695652174%"></em></small></div><div class="commit"><time>07-30</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/37374bf"><code>37374bf</code></a><span><b>v0.7.0</b> B · 충돌 그룹 빌더 추가, 작성 규약 확장</span><small>101개 파일<em style="width:87.82608695652175%"></em></small></div><div class="commit"><time>07-30</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/b5b3c6f"><code>b5b3c6f</code></a><span><b>v1.0.1</b> B · 평가 자료와 검증 가이드 추가</span><small>48개 파일<em style="width:41.73913043478261%"></em></small></div><div class="commit"><time>07-30</time><a href="https://github.com/henac290/msw-ai-coding-plugins-official/commit/c3a3bd9"><code>c3a3bd9</code></a><span><b></b> 두 갈래 병합. B 쪽과 비교하면 hooks.json 10줄 삭제</span><small>병합</small></div>
+<p>로컬에서 직접 확인하려면 <code>git log --graph --oneline</code>과 <code>git diff b5b3c6f HEAD -- plugins/msw-maker-base-skill/hooks/hooks.json</code>을 실행하세요.</p></section></main><footer><span>로컬 소스 링크는 저장소의 artifact 폴더 기준입니다.</span><a id="next"></a></footer>
+<script>
+const $=s=>document.querySelector(s),links=[...document.querySelectorAll('nav a')];
+function show(){
+ let n=Math.max(0,links.findIndex(a=>a.hash===location.hash));
+ links.forEach((a,i)=>{a.toggleAttribute('aria-current',i===n);$(a.hash).classList.toggle('active',i===n)});
+ let a=links[(n+1)%links.length];$('#next').href=a.hash;$('#next').textContent=a.textContent+' →';window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',show);show()
+function flow(sel,info,items){
+ let root=$(sel);
+ items.forEach(([tag,title,label,desc],i)=>{
+ if(i)root.insertAdjacentHTML('beforeend','<i aria-hidden="true">→</i>');
+ let btn=document.createElement('button');
+ btn.className='box';btn.style.setProperty('--c',['var(--blue)','var(--purple)','var(--purple)','var(--green)','var(--green)'][i]);
+ btn.innerHTML='<b>'+tag+'</b><strong>'+title+'</strong><small>'+label+'</small>';
+ btn.onclick=()=>{root.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===btn));$(info).innerHTML='<b>'+title+'</b>　'+desc};
+ root.append(btn);if(!i)btn.click()
+ })
+}
+flow('#overviewFlow','#explain',[
+['01 / HOST','요청 해석','Claude Code','“점수를 띄운다”를 화면 배치와 점수 변경 처리로 나눕니다. 이때 실제 월드 프로젝트의 현재 상태가 필요합니다.'],
+['02 / SKILL','제작법 확인','SKILL.md와 참고 자료','AI가 UI 스킬에서 배치 규칙을 읽고 스크립트 스킬에서 값 갱신 방법을 찾습니다. <a href="#map">스킬 찾아보기</a>'],
+['03 / BUILDER','파일 작성','UI 빌더와 mLua 편집','빌더가 화면 구조를 만들고 AI가 스크립트에 동작을 연결합니다. 사용한 도구에 따라 전후로 실행되는 훅이 다릅니다. <a href="#hooks">훅 확인</a>'],
+['04 / MAKER','반영과 테스트','MCP 갱신 후 플레이','메이커가 변경된 파일을 다시 읽도록 요청합니다. 플레이 중 동전을 주워 숫자가 오르는지 확인합니다. <a href="#mcp">MCP 복습</a>']])
+flow('#hooksFlow','#hookinfo',[
+['01','세션 시작','SessionStart','mLua 언어 서버를 미리 준비합니다. 언어 서버는 편집한 코드의 문제를 찾아주는 프로그램입니다. <a href="../plugins/msw-maker-base-skill/scripts/mlua-lsp/resolve-cmd.cjs">실행 경로 선택 코드</a>'],
+['02','요청 제출','UserPromptSubmit','매 요청에 훅이 걸려 있어도 <a href="../plugins/msw-maker-base-skill/scripts/core-version-check/core-version-check.cjs">버전 확인 코드</a>는 잠금 파일로 중복 실행을 줄입니다. Environment/config의 CoreVersion을 지원 버전과 비교합니다.'],
+['03','도구 사용 전','PreToolUse','Bash로 기본 스킬 문서를 일부만 읽으려는 명령을 검사합니다. 구조화 파일 보호 훅은 Bash와 지정된 읽기·편집 도구에서 .model과 .ui에 대한 직접 접근을 제한합니다.'],
+['04','도구 사용 후','PostToolUse','편집 도구에 등록된 <a href="../plugins/msw-maker-base-skill/scripts/mlua-lsp/mlua-diagnose-post-tool-use.cjs">mLua 진단</a>과 MCP 새로고침은 목적이 다릅니다. 하나는 코드 오류를 찾고 다른 하나는 파일 변경을 반영합니다.'],
+['05','세션 종료','SessionEnd','<a href="../plugins/msw-maker-base-skill/scripts/mlua-lsp/mlua-session-end.cjs">세션 정리 스크립트</a>가 실행됩니다. 설정에 지정된 제한 시간은 20초입니다.']])
+$('#query').oninput=e=>{let n=0;for(let card of $('#cards').children){card.hidden=!card.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim());if(!card.hidden)n++}$('#count').textContent=n?'스킬 '+n+'개':'일치하는 스킬이 없습니다'}
+</script></html>
