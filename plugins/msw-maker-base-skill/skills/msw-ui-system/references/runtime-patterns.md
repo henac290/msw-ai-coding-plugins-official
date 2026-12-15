@@ -77,7 +77,7 @@ script UIToast extends Logic
     property Entity toastGroup = "uuid-group"
     property number duration = 2
     property number fadeDuration = 0.3
-    property any timerId = nil
+    property any fadeTween = nil
 
     @ExecSpace("ClientOnly")
     method void OnBeginPlay()
@@ -86,43 +86,29 @@ script UIToast extends Logic
 
     @ExecSpace("ClientOnly")
     method void ShowMessage(string msg)
+        if self.fadeTween ~= nil then self.fadeTween:Stop() end
+
         self.message.Text = msg
         self.toastGroup.Enable = true
 
         local canvasGroup = self.toastGroup.CanvasGroupComponent
         canvasGroup.GroupAlpha = 1
 
-        if self.timerId then
-            _TimerService:ClearTimer(self.timerId)
-        end
-
-        local time = 0
-        local preTime = _UtilLogic.ElapsedSeconds
-
-        self.timerId = _TimerService:SetTimerRepeat(function()
-            local delta = _UtilLogic.ElapsedSeconds - preTime
-            time = time + delta
-            preTime = _UtilLogic.ElapsedSeconds
-
-            if time >= self.duration + self.fadeDuration then
-                canvasGroup.GroupAlpha = 0
-                self.toastGroup.Enable = false
-                _TimerService:ClearTimer(self.timerId)
-                self.timerId = nil
-            elseif time >= self.duration then
-                canvasGroup.GroupAlpha = 1 - (time - self.duration) / self.fadeDuration
-            end
-        end, 1/60)
+        self.fadeTween = _TweenLogic:MakeTween(1, 0, self.fadeDuration, EaseType.QuadEaseIn,
+            function(a) canvasGroup.GroupAlpha = a end)
+        self.fadeTween.Delay = self.duration
+        self.fadeTween:SetOnEndCallback(function() self.toastGroup.Enable = false end)
+        self.fadeTween:Play()
     end
 
     @ExecSpace("ClientOnly")
     method void OnEndPlay()
-        if self.timerId then
-            _TimerService:ClearTimer(self.timerId)
-        end
+        if self.fadeTween ~= nil then self.fadeTween:Stop() end
     end
 end
 ```
+
+`Delay` holds the toast at full opacity before the fade runs, so the hold and the fade are one tween. Re-showing while a toast is still on screen must `Stop()` the old tween first — see [`ui-motion.md`](ui-motion.md) §3.
 
 ---
 
@@ -217,7 +203,7 @@ end
 
 ## 5. GridView Large List
 
-For 100+ items, use GridView instead of ScrollLayout.
+For unbounded lists, or bounded ones large enough that rendering every child costs too much, use GridView instead of ScrollLayout. Bounded lists below that point belong on ScrollLayout (§4) — see [`component-api.md`](component-api.md) §"ScrollLayoutGroupComponent vs GridViewComponent".
 
 ```lua
 @Logic
@@ -230,7 +216,7 @@ script InventoryGrid extends Logic
     method void OnBeginPlay()
         self.data = {}
         -- initialize data
-        for i = 1, 200 do
+        for i = 1, 5000 do
             table.insert(self.data, "Item " .. tostring(i))
         end
 
@@ -253,6 +239,12 @@ script InventoryGrid extends Logic
     end
 end
 ```
+
+`OnRefresh` injects and rebinds cell data; `OnClear` fires when a cell stops being used and is where per-row state it picked up gets released. Those two are the only supported places to touch a cell. Three consequences:
+
+- **`Refresh()` is asynchronous.** It never runs `OnRefresh` inline, so code that calls `Refresh()` and then reads or edits the cells on the next line always sees stale or unbuilt ones. Do the work inside the callback.
+- **A disabled GridView refreshes nothing.** While the entity is `Enable = false` — a dropdown list that starts closed, a tab that has not been opened — `OnRefresh` does not fire at all, with no error or log. It fires a frame or more after the entity is enabled. So "post-process the cells once they are drawn" silently no-ops on anything closed by default; hook the enable instead.
+- **Cloned cells are named `<template>_<n>`, and `n` is not the row index.** It is a recycling-pool slot number, so a 500-row list may only ever contain `Item_0`…`Item_9`, and `Item_3` is bound to a different row each time it scrolls into view. Never look a cell up by name expecting a particular row — the row number arrives as the `index` argument. Note this differs from other cloning code in the ecosystem (the bundled scroll picker names its clones `Item1`, 1-based), so the convention is not shared.
 
 ---
 
@@ -574,5 +566,5 @@ Hard rules that show up as "UI doesn't respond" or "Server can't see UI". Memori
 
 ### Animation timing
 
-11. **Use a 1/60 repeating timer** for per-frame UI animation (`_TimerService:SetTimerRepeat(fn, 1/60)`). MSW doesn't expose a global UI Update hook.
+11. **Animate with `_TweenLogic`, not a hand-rolled loop** — see [`ui-motion.md`](ui-motion.md) for the API, easing, which properties are safe on UI, and mandatory Tweener cleanup. Fall back to a 1/60 repeating timer (`_TimerService:SetTimerRepeat(fn, 1/60)`) only for motion no tween expresses — continuous physics-like updates, or per-frame reads of external state. MSW doesn't expose a global UI Update hook.
 12. **Measure delta with `_UtilLogic.ElapsedSeconds`** — diff between frames, never assume the timer interval is exact.

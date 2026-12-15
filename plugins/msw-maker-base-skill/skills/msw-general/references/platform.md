@@ -20,7 +20,7 @@ Core rules that apply **across all map types** in the MSW engine. Without these,
 5. Coordinates use **world units** (1 unit = 100 px). Pixel values are off by 100× (§5).
 6. Maker only scans `RootDesk/`. User files placed in `Global/` are not recognized (§2).
 7. **Do not modify** `.d.mlua` / `.codeblock`.
-8. CoreVersion is `26.7.0.0`. Do not proceed if mismatched (§16).
+8. Hand-authored entry files take their `CoreVersion` from `Environment/config`; builder output needs no version handling (§16).
 
 ---
 
@@ -107,7 +107,7 @@ When an entity has logic requiring a Body (`MovementComponent`, `PlayerControlle
 
 **Meaning**:
 - Almost always a model that doesn't match the map's `TileMapMode` was placed, or a dynamic entity is missing a Body entirely.
-- **Fix**: Add/swap the Body from the table above in the `.model` or the map entity's `@components` → `refresh`. **Do not work around this by removing `MovementComponent`** — collision/events will break.
+- **Fix**: Add/swap the Body from the table above in the `.model` or the map entity's `@components` → `maker_refresh_workspace`. **Do not work around this by removing `MovementComponent`** — collision/events will break.
 - **Prevention**: Following the Check protocol above prevents this error entirely. This is a silent-failure zone that syntax/API validation cannot catch, so if `LEA-3004` appears, re-verify the Body ↔ TileMapMode mapping before anything else.
 
 ### TileMapMode Switching Is Performed by the User in Maker
@@ -119,7 +119,7 @@ When an entity has logic requiring a Body (`MovementComponent`, `PlayerControlle
 1. Open the **Hierarchy** panel in the Maker editor.
 2. **Right-click the target map entity**.
 3. Select the **"Switch ..." option** from the context menu (Switch TileMap (MapleTile) / Switch RectTileMap (RectTile) / Switch SideViewRectTileMap (SideViewRectTile)). Maker performs conversion, tile component swap, and terrain reset.
-4. User saves → AI runs MCP **`refresh`** → re-read `MapComponent.TileMapMode` to confirm the new value.
+4. User saves → AI runs MCP **`maker_refresh_workspace`** → re-read `MapComponent.TileMapMode` to confirm the new value.
 
 > What AI cannot do: Change `TileMapMode` value by directly editing `.map` JSON
 > User action required: **Maker Hierarchy panel → right-click target map entity → select "Switch ..." menu**
@@ -448,7 +448,7 @@ Example: bdadf19a-cc27-4a45-99c6-7a439c858a1b
 
 ```json
 {
-  "CoreVersion": "26.7.0.0"
+  "CoreVersion": "<Maker version>"
 }
 ```
 
@@ -456,7 +456,7 @@ Example: bdadf19a-cc27-4a45-99c6-7a439c858a1b
 
 ```json
 {
-  "CoreVersion": "26.7.0.0",
+  "CoreVersion": "<Maker version>",
   "LegacyAnimationSupport": false,
   "PlayerEntityAuthorityCheck": false,
   "ServiceAuthorityCheck": false,
@@ -495,8 +495,7 @@ Collision group matrix. Defines which groups collide with which. Edit the existi
 
 ---
 
-## 16. CoreVersion Compatibility
+## 16. CoreVersion
 
-- Currently supported version: **`26.7.0.0`**
-- Location: `Environment/config` → `CoreVersion`
-- **Do not proceed if CoreVersion mismatches** (Global Rule).
+- `Environment/config` → `CoreVersion` is the version of the Maker that last opened the workspace. Maker writes it.
+- A hand-authored entry file (`.material`, `.userdataset`, …) takes its `CoreVersion` from that value. Builder output needs no version handling.
